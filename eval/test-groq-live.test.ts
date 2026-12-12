@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   getLLMRouter,
@@ -5,11 +6,14 @@ import {
 } from "../src/lib/api/llm-router";
 
 // Ensure .env is loaded in test environment
-if (typeof process.loadEnvFile === "function") {
+if (typeof process.loadEnvFile === "function" && existsSync(".env")) {
   process.loadEnvFile(".env");
 }
 
-describe("Live Groq Provider Verification", () => {
+const runLive =
+  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
+
+describe.runIf(runLive)("Live Groq Provider Verification", () => {
   it("verifies GroqProvider is initialized and makes a successful live LLM call", async () => {
     resetLLMRouterForTesting();
     const router = getLLMRouter();

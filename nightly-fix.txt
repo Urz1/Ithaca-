@@ -1,0 +1,118 @@
+diff --git a/.github/workflows/load-test.yml b/.github/workflows/load-test.yml
+index 5d63b9d..cc00532 100644
+--- a/.github/workflows/load-test.yml
++++ b/.github/workflows/load-test.yml
+@@ -24,13 +24,14 @@ jobs:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 20
++          cache: npm
++          cache-dependency-path: package-lock.json
++      - run: npm ci
+       - name: Install k6
+-        run: |
+-          sudo gpg -k
+-          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+-          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+-          sudo apt-get update
+-          sudo apt-get install k6
++        uses: grafana/setup-k6-action@v1
+       - run: npm run test:load:budgets
+       - name: Run selected k6 scenario
+         env:
+diff --git a/.github/workflows/nightly-quality.yml b/.github/workflows/nightly-quality.yml
+index 6e2249f..ca4e2a4 100644
+--- a/.github/workflows/nightly-quality.yml
++++ b/.github/workflows/nightly-quality.yml
+@@ -34,13 +34,14 @@ jobs:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 20
++          cache: npm
++          cache-dependency-path: package-lock.json
++      - run: npm ci
+       - name: Install k6
+-        run: |
+-          sudo gpg -k
+-          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+-          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+-          sudo apt-get update
+-          sudo apt-get install k6
++        uses: grafana/setup-k6-action@v1
+       - run: npm run test:load:budgets
+       - name: Run authenticated classify load on staging
+         env:
+diff --git a/eval/real-papers-live.test.ts b/eval/real-papers-live.test.ts
+index b9ff1d9..cb4413c 100644
+--- a/eval/real-papers-live.test.ts
++++ b/eval/real-papers-live.test.ts
+@@ -36,7 +36,10 @@ vi.mock("@/lib/prisma", () => ({
+   },
+ }));
+ 
+-describe("Live Frontier LLM Batch Pipeline with Real Academic Papers", () => {
++const runLive =
++  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
++
++describe.runIf(runLive)("Live Frontier LLM Batch Pipeline with Real Academic Papers", () => {
+   const realPapers: ClassificationInput[] = [
+     // 1. Brian Sutton-Smith (1966) critiquing Piaget
+     {
+diff --git a/eval/test-groq-live.test.ts b/eval/test-groq-live.test.ts
+index 1c88c1c..e884f7c 100644
+--- a/eval/test-groq-live.test.ts
++++ b/eval/test-groq-live.test.ts
+@@ -1,3 +1,4 @@
++import { existsSync } from "node:fs";
+ import { describe, expect, it } from "vitest";
+ import {
+   getLLMRouter,
+@@ -5,11 +6,14 @@ import {
+ } from "../src/lib/api/llm-router";
+ 
+ // Ensure .env is loaded in test environment
+-if (typeof process.loadEnvFile === "function") {
++if (typeof process.loadEnvFile === "function" && existsSync(".env")) {
+   process.loadEnvFile(".env");
+ }
+ 
+-describe("Live Groq Provider Verification", () => {
++const runLive =
++  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
++
++describe.runIf(runLive)("Live Groq Provider Verification", () => {
+   it("verifies GroqProvider is initialized and makes a successful live LLM call", async () => {
+     resetLLMRouterForTesting();
+     const router = getLLMRouter();
+diff --git a/eval/transformer-corpus-live.test.ts b/eval/transformer-corpus-live.test.ts
+index dfa657b..f357326 100644
+--- a/eval/transformer-corpus-live.test.ts
++++ b/eval/transformer-corpus-live.test.ts
+@@ -1,3 +1,4 @@
++import { existsSync } from "node:fs";
+ import { describe, expect, it } from "vitest";
+ import Graph from "graphology";
+ import {
+@@ -30,11 +31,14 @@ vi.mock("@/lib/prisma", () => ({
+   },
+ }));
+ 
+-if (typeof process.loadEnvFile === "function") {
++if (typeof process.loadEnvFile === "function" && existsSync(".env")) {
+   process.loadEnvFile(".env");
+ }
+ 
+-describe("EVAL: 10-Paper Transformer Corpus with LIVE Groq AI", () => {
++const runLive =
++  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
++
++describe.runIf(runLive)("EVAL: 10-Paper Transformer Corpus with LIVE Groq AI", () => {
+   it("executes the entire epistemic pipeline using live cloud LLM inference", async () => {
+     resetLLMRouterForTesting();
+ 

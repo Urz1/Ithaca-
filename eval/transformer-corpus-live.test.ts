@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import Graph from "graphology";
 import {
@@ -30,11 +31,14 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-if (typeof process.loadEnvFile === "function") {
+if (typeof process.loadEnvFile === "function" && existsSync(".env")) {
   process.loadEnvFile(".env");
 }
 
-describe("EVAL: 10-Paper Transformer Corpus with LIVE Groq AI", () => {
+const runLive =
+  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
+
+describe.runIf(runLive)("EVAL: 10-Paper Transformer Corpus with LIVE Groq AI", () => {
   it("executes the entire epistemic pipeline using live cloud LLM inference", async () => {
     resetLLMRouterForTesting();
 

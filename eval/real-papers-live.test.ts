@@ -36,7 +36,10 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-describe("Live Frontier LLM Batch Pipeline with Real Academic Papers", () => {
+const runLive =
+  process.env.RUN_LIVE_CLASSIFIER_EVAL === "1" && Boolean(process.env.GROQ_API_KEY);
+
+describe.runIf(runLive)("Live Frontier LLM Batch Pipeline with Real Academic Papers", () => {
   const realPapers: ClassificationInput[] = [
     // 1. Brian Sutton-Smith (1966) critiquing Piaget
     {

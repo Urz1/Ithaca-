@@ -21,7 +21,7 @@ function applySecurityHeaders(
   response: NextResponse,
   nonce: string,
 ): NextResponse {
-  response.headers.set("X-Frame-Options", "DENY");
+  // Framing is controlled via CSP frame-ancestors below (allows portfolio preview)
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
@@ -41,7 +41,7 @@ function applySecurityHeaders(
         "connect-src 'self' https: ws: wss:",
         "worker-src 'self' blob:",
         "object-src 'none'",
-        "frame-ancestors 'none'",
+        "frame-ancestors 'self' https://sadam.tech https://www.sadam.tech http://localhost:5173",
         "base-uri 'self'",
         "form-action 'self'",
       ].join("; "),
